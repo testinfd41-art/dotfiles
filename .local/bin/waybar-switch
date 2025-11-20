@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+
+WAYBAR_DIR="$HOME/.config/waybar"
+LAYOUT_JSON_DIR="$WAYBAR_DIR/Layouts"
+LAYOUT_CSS_DIR="$WAYBAR_DIR/Layouts_css"
+
+# Extract layout names from folder automatically
+LAYOUTS=$(cd "$LAYOUT_JSON_DIR" && ls *.jsonc | sed 's/.jsonc//')
+
+# Rofi Menu
+SELECTED=$(echo "$LAYOUTS" | rofi -dmenu -config ~/.config/rofi/menu.d/wifi.rasi -i -p "Waybar Layout")
+
+# Exit if nothing selected
+[ -z "$SELECTED" ] && exit 0
+
+JSON_FILE="$LAYOUT_JSON_DIR/$SELECTED.jsonc"
+CSS_FILE="$LAYOUT_CSS_DIR/$SELECTED.css"
+
+# Copy JSON
+if [ -f "$JSON_FILE" ]; then
+    cp "$JSON_FILE" "$WAYBAR_DIR/config.jsonc"
+else
+    notify-send "Waybar Switch" "❌ Missing JSON file: $JSON_FILE"
+    exit 1
+fi
+
+# Copy CSS
+if [ -f "$CSS_FILE" ]; then
+    cp "$CSS_FILE" "$WAYBAR_DIR/style.css"
+else
+    notify-send "Waybar Switch" "❌ Missing CSS file: $CSS_FILE"
+    exit 1
+fi
+
+# Restart Waybar
+pkill waybar && waybar &
+
+notify-send "Waybar Switch" "✔ Layout applied: $SELECTED"
+

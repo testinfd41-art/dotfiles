@@ -1,0 +1,69 @@
+@import "colors.css";
+
+* {
+    font-family: JetBrainsMono Nerd Font;
+    font-size: 1rem;
+    font-weight:bold;
+    min-width: 8px;
+    min-height: 0px;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+    padding: 0px;
+}
+
+window#waybar {
+    background-color: @main-bg;
+    color: @main-fg;
+}
+
+window#waybar.hidden {
+    opacity: 0.2;
+}
+button:hover {
+    background: inherit;
+}
+
+#workspaces button {
+    padding: 0 5px;
+    background-color: transparent;
+    color: @main-fg;
+}
+
+#workspaces button:hover {
+    background: rgba(0, 0, 0, 0.2);
+}
+
+#workspaces button.focused {
+    background-color: #64727D;
+    box-shadow: inset 0 -3px #ffffff;
+}
+
+#workspaces button.urgent {
+    background-color: #eb4d4b;
+}
+
+
+#clock,
+#battery,
+#cpu,
+#memory,
+#temperature,
+#backlight,
+#network,
+#bluetooth,
+#pulseaudio,
+#scratchpad,
+#power-profiles-daemon,
+#mpd {
+    padding: 0 7px;
+    color: @main-fg;
+}
+
+#window,
+#workspaces {
+    margin: 0 4px;
+}
+
+

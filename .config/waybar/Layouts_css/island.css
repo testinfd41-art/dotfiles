@@ -1,0 +1,163 @@
+@import "colors.css";
+
+* {
+	font-family: "JetBrainsMono Nerd Font Propo";
+	font-weight: bold;
+	min-height: 0;
+	/* set font-size to 100% if font scaling is set to 1.00 using nwg-look */
+	font-size: 1rem;
+}
+
+window#waybar,
+window#waybar.empty,
+window#waybar.empty #window {
+    background-color: transparent;
+    padding: 0px;
+    border: 0px;
+}
+
+tooltip {
+	color: @inverse_surface;
+    background: rgba(0, 0, 0, 0.8);
+    border-radius: 20px;
+}
+
+tooltip label{
+	color: @inverse_surface;
+}
+/*-----module groups----*/
+.modules-right {
+	color: @wb-hvr-bg;
+	padding-top: 1px;
+	padding-bottom: 0px;
+	padding-right: 10px;
+	padding-left: 10px;
+    margin: 2px 0 0 0;
+}
+.modules-center {
+    background-color: @main-bg;
+	color: @wb-hvr-fg;
+	border-radius: 20px;
+	padding-top: 0px;
+	padding-bottom: 0px;
+	padding-right: 10px;
+	padding-left: 10px;
+    margin: 2px 0 0 0;
+}
+.modules-left {
+	padding-left: 10px;
+}
+.modules-right .module {
+    margin-left: 7px;
+    margin-right: 7px;
+}
+
+/*-----modules indv----*/
+#workspaces button {
+	color: @main-fg;
+    box-shadow: none;
+    text-shadow: none;
+    padding: 0px;
+	padding-bottom: 0px;
+	padding-top: 0px;
+    border-radius: 9px;
+    padding-left: 4px;
+    padding-right: 4px;
+}
+#workspaces button:hover {
+    color: @wb-act-bg;
+    border-radius: 20px;
+    padding-left: 2px;
+    padding-right: 2px;
+}
+
+#workspaces button.active {
+	color: @main-bg;
+	background-color: @wb-act-bg;
+    border-radius: 20px;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+
+#workspaces button.urgent {
+    color: @wb-act-fg;
+    border-radius: 10px;
+}
+
+
+#custom-swaync {
+  background-color: alpha(@surface_container, 0.75);
+ /* border: 1px solid @surface_container; */
+  border-radius: 20px;
+	padding-top: 8px;
+	padding-bottom: 8px;
+	padding-right: 8px;
+	padding-left: 15px;
+	margin: 0 0 0 5px;
+}
+
+#battery {
+  background-color: @main-bg;
+  border-radius: 20px;
+	padding-top: 1px;
+	padding-bottom: 1px;
+	padding-right: 10px;
+	padding-left: 10px;
+	margin: 0 0 0 5px;
+}
+
+#clock,
+#custom-notification {
+  color: @wb-hvr-bg;
+  background-color: @main-bg;
+  border-radius: 20px;
+	padding-top: 0px;
+	padding-bottom: 0px;
+	padding-right: 10px;
+	padding-left: 10px;
+	margin: 2px 0 0 0;
+}
+
+#custom-notification {
+    background-color: @main-bg;
+    border-radius: 20px;
+	padding-top: 1px;
+	padding-bottom: 1px;
+	padding-right: 1px;
+	padding-left: 10px;
+}
+
+#workspaces {
+  background-color: @main-bg;
+  border-radius: 20px;
+	padding-top: 3px;
+	padding-bottom: 3px;
+	padding-right: 3px;
+	padding-left: 3px;
+	margin: 2px 0 0 0;
+}
+#media {
+    background-color: @main-bg;
+    border-radius: 20px;
+
+}
+#mother {
+    background-color: @main-bg;
+    border-radius: 20px;
+
+}
+
+#power {
+    background-color: @main-bg;
+    border-radius: 20px;
+
+}
+#power #battery {
+    padding-left: 3px;
+}
+#connectivity {
+    background-color: @main-bg;
+    border-radius: 20px;
+
+}
+

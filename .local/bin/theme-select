@@ -1,0 +1,359 @@
+#!/usr/bin/env bash
+
+# Rofi Theme Selector with 60° Angled Template
+# Uses your custom template with theme name overlay
+
+THEMES_DIR="$HOME/.config/themes"
+CACHE_DIR="$HOME/.cache/theme-switcher"
+PREVIEW_DIR="$CACHE_DIR/previews"
+CURRENT_THEME_FILE="$CACHE_DIR/current-theme"
+ROFI_THEME="$HOME/.config/rofi/selector.rasi"
+
+# Your 60° angled template
+TEMPLATE_OVERLAY="/home/krish/.config/rofi/shared/icons/theme_style_2.png"
+
+# Enable debug mode
+DEBUG=1
+
+debug_log() {
+    [[ "$DEBUG" == "1" ]] && echo "[DEBUG] $*" >&2
+}
+
+# Create cache directories
+mkdir -p "$PREVIEW_DIR"
+debug_log "Cache directory: $CACHE_DIR"
+debug_log "Preview directory: $PREVIEW_DIR"
+debug_log "Template: $TEMPLATE_OVERLAY"
+
+# Generate thumbnail with 60° angled template and theme name
+generate_thumbnail() {
+    local input="$1"
+    local output="$2"
+    local theme_name="$3"
+    
+    debug_log "=== Generating Thumbnail ==="
+    debug_log "Input: $input"
+    debug_log "Output: $output"
+    debug_log "Theme: $theme_name"
+    
+    # Skip if input doesn't exist
+    if [[ ! -f "$input" ]]; then
+        debug_log "ERROR: Input file not found!"
+        return 1
+    fi
+    
+    # Check if template exists
+    if [[ ! -f "$TEMPLATE_OVERLAY" ]]; then
+        debug_log "ERROR: Template not found at $TEMPLATE_OVERLAY"
+        return 1
+    fi
+    
+    debug_log "Input file exists, size: $(du -h "$input" | cut -f1)"
+    
+    # Get template dimensions
+    local template_width=256
+    local template_height=256
+    
+    if command -v magick &> /dev/null; then
+        template_info=$(magick identify -format "%wx%h" "$TEMPLATE_OVERLAY" 2>/dev/null)
+        if [[ -n "$template_info" ]]; then
+            template_width=$(echo "$template_info" | cut -d'x' -f1)
+            template_height=$(echo "$template_info" | cut -d'x' -f2)
+            debug_log "Template dimensions: ${template_width}x${template_height}"
+        fi
+    fi
+    
+    # Extract dominant color from wallpaper for background
+    local bg_color="#1a1b26"
+    if command -v magick &> /dev/null; then
+        bg_color=$(magick "$input" -resize 1x1 -format "%[pixel:u]" info:- 2>/dev/null || echo "#1a1b26")
+        # Darken for better contrast
+        bg_color=$(magick -size 1x1 xc:"$bg_color" -colorspace RGB -modulate 40,80,100 -format "%[pixel:u]" info:- 2>/dev/null || echo "#1a1b26")
+    fi
+    debug_log "Extracted color: $bg_color"
+    
+    # Method 1: ImageMagick 7 with template overlay and text
+    if command -v magick &> /dev/null; then
+        debug_log "Creating thumbnail with magick, template, and text..."
+        
+        if magick \
+            \( "$input" -resize ${template_width}x${template_height}^ -gravity center -extent ${template_width}x${template_height} \) \
+            \( -size ${template_width}x${template_height} xc:"${bg_color}" \) -compose DstOver -composite \
+            \( "$TEMPLATE_OVERLAY" -resize ${template_width}x${template_height}! \) -compose Over -composite \
+            \( -size ${template_width}x${template_height} xc:none \
+               -gravity East \
+               -pointsize 16 \
+               -font "JetBrainsMono-Nerd-Font-Bold" \
+               -fill "rgba(255,255,255,0.95)" \
+               -annotate +15+0 "$theme_name" \
+            \) -compose Over -composite \
+            -quality 90 \
+            "$output" 2>&1 | tee /tmp/magick-error.log; then
+            
+            if [[ -f "$output" ]]; then
+                debug_log "✓ SUCCESS: Thumbnail with template and text created (size: $(du -h "$output" | cut -f1))"
+                return 0
+            else
+                debug_log "✗ FAILED: Output file not created"
+            fi
+        else
+            debug_log "✗ FAILED: magick command failed"
+            cat /tmp/magick-error.log >&2
+        fi
+    fi
+    
+    # Method 2: ImageMagick legacy (convert)
+    if command -v convert &> /dev/null; then
+        debug_log "Creating thumbnail with convert, template, and text..."
+        
+        if convert \
+            \( "$input" -resize ${template_width}x${template_height}^ -gravity center -extent ${template_width}x${template_height} \) \
+            \( -size ${template_width}x${template_height} xc:"${bg_color}" \) -compose DstOver -composite \
+            \( "$TEMPLATE_OVERLAY" -resize ${template_width}x${template_height}! \) -compose Over -composite \
+            \( -size ${template_width}x${template_height} xc:none \
+               -gravity East \
+               -pointsize 16 \
+               -font "JetBrainsMono-Nerd-Font-Bold" \
+               -fill "rgba(255,255,255,0.95)" \
+               -annotate +15+0 "$theme_name" \
+            \) -compose Over -composite \
+            -quality 90 \
+            "$output" 2>&1 | tee /tmp/convert-error.log; then
+            
+            if [[ -f "$output" ]]; then
+                debug_log "✓ SUCCESS: Thumbnail with convert"
+                return 0
+            fi
+        else
+            debug_log "✗ FAILED: convert failed"
+            cat /tmp/convert-error.log >&2
+        fi
+    fi
+    
+    # Fallback: Simple thumbnail without template
+    debug_log "Using basic fallback..."
+    
+    if command -v magick &> /dev/null; then
+        magick "$input" -resize ${template_width}x${template_height}^ -gravity center -extent ${template_width}x${template_height} "$output" 2>/dev/null && return 0
+    fi
+    
+    if command -v convert &> /dev/null; then
+        convert "$input" -resize ${template_width}x${template_height}^ -gravity center -extent ${template_width}x${template_height} "$output" 2>/dev/null && return 0
+    fi
+    
+    if command -v ffmpeg &> /dev/null; then
+        ffmpeg -i "$input" -vf "scale=${template_width}:${template_height}:force_original_aspect_ratio=increase,crop=${template_width}:${template_height}" -frames:v 1 "$output" -y 2>/dev/null && return 0
+    fi
+    
+    # Last resort: symlink
+    debug_log "Using fallback: creating symlink"
+    ln -sf "$input" "$output" 2>/dev/null
+}
+
+# Get random wallpaper from theme
+get_random_wallpaper() {
+    local theme_dir="$1"
+    local walls_dir="$theme_dir/walls"
+    
+    if [[ ! -d "$walls_dir" ]]; then
+        echo ""
+        return
+    fi
+    
+    local wallpapers=()
+    while IFS= read -r -d '' file; do
+        wallpapers+=("$file")
+    done < <(find "$walls_dir" -type f \( -iname "*.jpg" -o -iname "*.png" -o -iname "*.jpeg" \) -print0 2>/dev/null)
+    
+    if [[ ${#wallpapers[@]} -eq 0 ]]; then
+        echo ""
+        return
+    fi
+    
+    local random_index=$((RANDOM % ${#wallpapers[@]}))
+    echo "${wallpapers[$random_index]}"
+}
+
+# Generate theme list with preview images
+generate_theme_list() {
+    local -a theme_names
+    local -a thumbnail_paths
+    
+    debug_log "=== Generating Theme List ==="
+    
+    while IFS= read -r theme_dir; do
+        local theme_name=$(basename "$theme_dir")
+        debug_log "Processing theme: $theme_name"
+        
+        local wallpaper=$(get_random_wallpaper "$theme_dir")
+        
+        # Skip themes without wallpapers
+        if [[ -z "$wallpaper" ]]; then
+            debug_log "Skipping $theme_name (no wallpapers found)"
+            continue
+        fi
+        
+        # Generate thumbnail cache (use safe filename)
+        local safe_name=$(echo "$theme_name" | tr ' ' '_' | tr -cd '[:alnum:]_-')
+        local thumbnail="$PREVIEW_DIR/${safe_name}.jpg"
+        
+        debug_log "Thumbnail path: $thumbnail"
+        debug_log "Thumbnail exists: $([ -f "$thumbnail" ] && echo "YES" || echo "NO")"
+        
+        if [[ ! -f "$thumbnail" ]] || [[ "$wallpaper" -nt "$thumbnail" ]]; then
+            debug_log "Generating thumbnail for $theme_name..."
+            generate_thumbnail "$wallpaper" "$thumbnail" "$theme_name"
+        else
+            debug_log "Using cached thumbnail"
+        fi
+        
+        # Mark current theme
+        local marker=""
+        if [[ -f "$CURRENT_THEME_FILE" ]] && [[ "$(cat "$CURRENT_THEME_FILE")" == "$theme_name" ]]; then
+            marker="● "
+            debug_log "This is the current theme"
+        fi
+        
+        # Store for output
+        theme_names+=("${marker}${theme_name}")
+        thumbnail_paths+=("$thumbnail")
+        
+    done < <(find "$THEMES_DIR" -mindepth 1 -maxdepth 1 -type d | sort)
+    
+    debug_log "Total themes to display: ${#theme_names[@]}"
+    
+    # Output in rofi format
+    for i in "${!theme_names[@]}"; do
+        printf "%s\x00icon\x1f%s\n" "${theme_names[$i]}" "${thumbnail_paths[$i]}"
+    done
+}
+
+# Apply selected theme
+apply_theme() {
+    local theme_name="$1"
+    
+    # Remove marker if present
+    theme_name=$(echo "$theme_name" | sed 's/^● //')
+    
+    local theme_path="$THEMES_DIR/$theme_name"
+    
+    if [[ ! -d "$theme_path" ]]; then
+        notify-send "Theme Selector" "Theme not found: $theme_name" -u critical
+        exit 1
+    fi
+    
+    # Apply theme configs
+    if command -v theme-apply &> /dev/null; then
+        theme-apply --apply "$theme_name" &
+    else
+        notify-send "Error" "theme-apply not found!" -u critical
+        exit 1
+    fi
+    
+    # Change wallpaper
+local wallpaper=$(get_random_wallpaper "$theme_path")
+
+if [[ -n "$wallpaper" ]] && command -v swww &> /dev/null; then
+
+    # -------------------------------
+    # COPY RANDOM WALLPAPER FOR ROFI
+    # -------------------------------
+    rasi_wall_dir="$HOME/.config/rofi"
+    mkdir -p "$rasi_wall_dir"
+    cp -f -- "$wallpaper" "$rasi_wall_dir/.current_wallpaper"
+
+    # -------------------------------
+    # APPLY WITH SWWW
+    # -------------------------------
+    if ! swww query >/dev/null 2>&1; then
+        swww init
+        sleep 0.3
+    fi
+
+    swww img "$wallpaper" \
+        --transition-fps 100 \
+        --transition-step 255 \
+        --transition-type any >/dev/null 2>&1 &
+
+    # -------------------------------
+    # OPTIONAL NOTIFY
+    # -------------------------------
+    notify-send "Theme Applied! 🎨" \
+        "Theme: $theme_name\nWallpaper: $(basename "$wallpaper")" \
+        -i "$wallpaper" -t 3000
+fi
+
+    # Save current theme
+    echo "$theme_name" > "$CURRENT_THEME_FILE"
+}
+
+# Regenerate all thumbnails
+regenerate_all_thumbnails() {
+    debug_log "=== Regenerating All Thumbnails ==="
+    
+    # Remove old thumbnails
+    rm -f "$PREVIEW_DIR"/*.jpg
+    
+    notify-send "Theme Selector" "Regenerating all thumbnails..." -t 2000
+    
+    # This will trigger regeneration on next run
+    debug_log "All thumbnails cleared. They will be regenerated on next launch."
+}
+
+# Main
+main() {
+    debug_log "=== Starting Theme Selector ==="
+    
+    # Handle regenerate flag
+    if [[ "$1" == "--regenerate" ]] || [[ "$1" == "-r" ]]; then
+        regenerate_all_thumbnails
+        exit 0
+    fi
+    
+    # Check if template exists
+    if [[ ! -f "$TEMPLATE_OVERLAY" ]]; then
+        notify-send "Theme Selector" "Template not found: $TEMPLATE_OVERLAY" -u critical
+        exit 1
+    fi
+    
+    # Check if themes exist
+    if [[ ! -d "$THEMES_DIR" ]] || [[ -z "$(ls -A "$THEMES_DIR" 2>/dev/null)" ]]; then
+        notify-send "Theme Selector" "No themes found in $THEMES_DIR!" -u critical
+        exit 1
+    fi
+    
+    debug_log "Themes directory exists with content"
+    
+    # Launch Rofi
+    selected=$(generate_theme_list | rofi \
+        -dmenu \
+        -i \
+        -p "  Select Theme" \
+        -theme "$ROFI_THEME" \
+        -show-icons \
+        -kb-custom-1 "Alt+r" \
+        -kb-custom-2 "Alt+e")
+    
+    exit_code=$?
+    
+    debug_log "Rofi exit code: $exit_code"
+    debug_log "Selected theme: ${selected:-<none>}"
+    
+    # Handle custom keybindings
+    case $exit_code in
+        10) # Alt+r - Regenerate thumbnails
+            regenerate_all_thumbnails
+            main "$@"  # Relaunch
+            ;;
+        11) # Alt+e - Edit theme
+            debug_log "Edit mode not implemented yet"
+            ;;
+        0)  # Normal selection
+            if [[ -n "$selected" ]]; then
+                apply_theme "$selected"
+            fi
+            ;;
+    esac
+}
+
+main "$@"
